@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>I’ll Always Love You My Baby</title>
+  <style>
+    :root {
+      --bg-obsidian: #050307;
+      --rose-gold: #ffd9e6;
+      --warm-white: #fff5f8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      background-color: var(--bg-obsidian);
+      color: var(--warm-white);
+      font-family: Georgia, "Times New Roman", serif;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Full-screen 100vw x 100vh 3D Canvas Viewport */
+    .canvas-stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      background:
+        radial-gradient(circle at 50% 44%, rgba(68, 10, 30, 0.42) 0%, rgba(24, 5, 14, 0.28) 38%, rgba(5, 3, 7, 1) 76%),
+        #050307;
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .canvas-stage:active {
+      cursor: grabbing;
+    }
+
+    #gl-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Romantic Floating Text Overlay Layer */
+    .love-overlay {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 12;
+      overflow: hidden;
+    }
+
+    .love-phrase {
+      position: absolute;
+      font-family: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
+      font-style: italic;
+      font-weight: 400;
+      color: var(--warm-white);
+      letter-spacing: 0.06em;
+      line-height: 1.3;
+      white-space: nowrap;
+      text-shadow:
+        0 0 12px rgba(255, 165, 200, 0.55),
+        0 0 28px rgba(255, 70, 130, 0.35),
+        0 2px 10px rgba(0, 0, 0, 0.75);
+      opacity: 0;
+      will-change: opacity, transform, filter;
+      pointer-events: none;
+    }
+
+    .love-phrase.hero {
+      font-size: clamp(1.35rem, 3.6vw, 2.55rem);
+      letter-spacing: 0.09em;
+      color: #fff8fa;
+      text-shadow:
+        0 0 18px rgba(255, 185, 212, 0.75),
+        0 0 42px rgba(255, 58, 128, 0.5),
+        0 2px 14px rgba(0, 0, 0, 0.85);
+    }
+
+    .love-phrase.whisper {
+      font-size: clamp(0.88rem, 1.8vw, 1.25rem);
+      color: rgba(255, 224, 236, 0.92);
+      letter-spacing: 0.07em;
+    }
+
+    .love-phrase.accent {
+      font-size: clamp(1.02rem, 2.2vw, 1.5rem);
+      color: #ffe8f0;
+    }
+
+    /* Subtle floating controls in top-right */
+    .floating-controls {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      display: flex;
+      gap: 8px;
+      z-index: 20;
+      opacity: 0.78;
+      transition: opacity 0.45s ease;
+    }
+
+    .floating-controls.idle {
+      opacity: 0.16;
+    }
+
+    .floating-controls:hover,
+    .floating-controls:focus-within {
+      opacity: 1;
+    }
+
+    .ctrl-btn {
+      appearance: none;
+      background: rgba(14, 8, 14, 0.58);
+      border: 1px solid rgba(255, 196, 220, 0.16);
+      color: rgba(255, 232, 240, 0.88);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(48, 16, 32, 0.78);
+      border-color: rgba(255, 180, 210, 0.42);
+      color: #ffffff;
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.95);
+    }
+
+    .ctrl-btn svg {
+      width: 12px;
+      height: 12px;
+      fill: currentColor;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 640px) {
+      .floating-controls {
+        top: 12px;
+        right: 12px;
+        gap: 6px;
+      }
+      .ctrl-btn {
+        padding: 7px 9px;
+        font-size: 10px;
+      }
+      .ctrl-btn span {
+        display: none;
+      }
+      .love-phrase {
+        letter-spacing: 0.04em;
+      }
+    }
+
+    /* Hidden 1x1 YouTube audio host (kept rendered so mobile browsers allow playback) */
+    .yt-audio-host {
+      position: fixed;
+      width: 1px;
+      height: 1px;
+      bottom: 0;
+      left: 0;
+      opacity: 0.001;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: -1;
+    }
+
+    /* Romantic Entry Overlay to unlock browser audio on first tap */
+    .entry-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      background: radial-gradient(circle at 50% 48%, rgba(36, 8, 22, 0.62) 0%, rgba(5, 3, 7, 0.86) 75%);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: opacity 0.9s ease, visibility 0.9s ease;
+      cursor: pointer;
+    }
+
+    .entry-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .entry-btn {
+      appearance: none;
+      padding: 14px 34px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 192, 218, 0.38);
+      background: linear-gradient(135deg, rgba(165, 22, 74, 0.52), rgba(45, 10, 28, 0.72));
+      color: #fff6f9;
+      font-family: Georgia, "Palatino Linotype", serif;
+      font-style: italic;
+      font-size: clamp(1.05rem, 2.6vw, 1.3rem);
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      box-shadow:
+        0 0 28px rgba(255, 72, 138, 0.32),
+        inset 0 0 18px rgba(255, 210, 230, 0.14);
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+
+    .entry-btn:hover {
+      transform: scale(1.04);
+      border-color: rgba(255, 210, 230, 0.72);
+      box-shadow:
+        0 0 38px rgba(255, 82, 148, 0.5),
+        inset 0 0 22px rgba(255, 220, 235, 0.22);
+    }
+
+    .entry-btn:active {
+      transform: scale(0.97);
+    }
+
+    .entry-sub {
+      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255, 218, 232, 0.7);
+    }
+
+    /* Subtle Now-Playing Badge (bottom-left) */
+    .music-badge {
+      position: fixed;
+      left: 16px;
+      bottom: 16px;
+      z-index: 20;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(14, 8, 14, 0.56);
+      border: 1px solid rgba(255, 196, 220, 0.16);
+      color: rgba(255, 232, 240, 0.85);
+      font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      cursor: pointer;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.5s ease, transform 0.5s ease, border-color 0.2s ease;
+    }
+
+    .music-badge.visible {
+      opacity: 0.78;
+      transform: translateY(0);
+    }
+
+    .music-badge:hover {
+      opacity: 1;
+      border-color: rgba(255, 180, 210, 0.42);
+    }
+
+    .eq-bars {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 11px;
+    }
+
+    .eq-bars i {
+      display: block;
+      width: 2px;
+      height: 4px;
+      border-radius: 2px;
+      background: #ff8fb8;
+      transition: height 0.2s ease;
+    }
+
+    .music-badge.playing .eq-bars i:nth-child(1) { animation: eqPulse 0.9s ease-in-out infinite; }
+    .music-badge.playing .eq-bars i:nth-child(2) { animation: eqPulse 0.65s ease-in-out 0.15s infinite; }
+    .music-badge.playing .eq-bars i:nth-child(3) { animation: eqPulse 0.8s ease-in-out 0.3s infinite; }
+
+    @keyframes eqPulse {
+      0%, 100% { height: 3px; }
+      50% { height: 11px; }
+    }
+
+    .ctrl-btn.music-on {
+      border-color: rgba(255, 145, 188, 0.45);
+      color: #ffdce9;
+    }
+  </style>
+</head>
+<body>
+  <!-- Full-Screen 3D WebGL Rose Stage -->
+  <div class="canvas-stage" id="canvas-stage">
+    <canvas id="gl-canvas"></canvas>
+
+    <!-- Choreographed Romantic Floating Text Overlay -->
+    <div class="love-overlay" id="love-overlay" aria-hidden="true"></div>
+
+    <!-- Romantic Entry Veil (unlocks audio on tap) -->
+    <div class="entry-overlay" id="entry-overlay">
+      <button class="entry-btn" id="entry-btn" type="button">Tap to open</button>
+      <div class="entry-sub">♪ Coming Up Roses — Harry Styles</div>
+    </div>
+
+    <!-- Subtle Now-Playing Pill -->
+    <button class="music-badge" id="music-badge" type="button" title="Toggle music" aria-label="Toggle music">
+      <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span id="music-badge-text">Coming Up Roses — Harry Styles</span>
+    </button>
+
+    <!-- Invisible YouTube Audio Player Host -->
+    <div class="yt-audio-host" aria-hidden="true">
+      <div id="yt-player"></div>
+    </div>
+
+    <!-- Subtle Floating Controls -->
+    <div class="floating-controls" id="floating-controls">
+      <button class="ctrl-btn" id="btn-music" title="Music On / Off" aria-label="Toggle Music">
+        <svg id="icon-music-on" viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+        <svg id="icon-music-off" viewBox="0 0 24 24" style="display:none"><path d="M4.27 3L3 4.27l9 9v.28c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4v-1.73L19.73 21 21 19.73 4.27 3zM14 7h4V3h-6v5.18l2 2V7z"/></svg>
+        <span id="label-music">Music</span>
+      </button>
+      <button class="ctrl-btn" id="btn-play" title="Play / Pause" aria-label="Play or Pause">
+        <svg id="icon-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+        <svg id="icon-play" viewBox="0 0 24 24" style="display:none"><path d="M8 5v14l11-7z"/></svg>
+        <span id="label-play">Pause</span>
+      </button>
+      <button class="ctrl-btn" id="btn-replay" title="Replay" aria-label="Replay animation">
+        <svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>
+        <span>Replay</span>
+      </button>
+      <button class="ctrl-btn" id="btn-reset" title="Reset View" aria-label="Reset camera view">
+        <svg viewBox="0 0 24 24"><path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3A8.994 8.994 0 0 0 13 3.06V1h-2v2.06A8.994 8.994 0 0 0 3.06 11H1v2h2.06A8.994 8.994 0 0 0 11 20.94V23h2v-2.06A8.994 8.994 0 0 0 20.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>
+        <span>Reset</span>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. CONSTANTS & TIMELINE CONFIGURATION
+      // =========================================================================
+      const DURATION = 19.0;       // 19-second cinematic loop
+      const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5)); // ~137.507764 deg
+      const ATLAS_GRID = 8;        // 8x8 = 64 distinct luminous glyphs
+
+      // Deterministic PRNG for reproducible organic rose sculpture
+      let rngState = 133742;
+      function rand() {
+        rngState = (rngState * 1664525 + 1013904223) >>> 0;
+        return rngState / 4294967296;
+      }
+
+      function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
+      function lerp(a, b, t) { return a + (b - a) * t; }
+      function smoothstep(e0, e1, x) {
+        const t = clamp((x - e0) / (e1 - e0), 0, 1);
+        return t * t * (3 - 2 * t);
+      }
+
+      // =========================================================================
+      // 2. FONT TEXTURE ATLAS GENERATOR (Canvas2D -> WebGL Texture)
+      // =========================================================================
+      function createGlyphAtlas() {
+        const size = 1024;
+        const cell = size / ATLAS_GRID;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+
+        ctx.clearRect(0, 0, size, size);
+
+        // 64 glyphs blending letters from "I'll always love you my baby", delicate symbols & code glyphs
+        const chars =
+          "Illalwaysloveyoumybaby♥✦✧·*~()[]{}.,:=+-/<>_#@&!abcdefghijklmnopqrstuvwxyz";
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = 'italic 700 84px Georgia, ui-monospace, SFMono-Regular, serif';
+
+        for (let i = 0; i < 64; i++) {
+          const col = i % ATLAS_GRID;
+          const row = Math.floor(i / ATLAS_GRID);
+          const cx = col * cell + cell * 0.5;
+          const cy = row * cell + cell * 0.53;
+          const ch = chars[i] || '*';
+
+          // Soft bloom halo behind glyph
+          ctx.save();
+          ctx.shadowColor = 'rgba(255, 255, 255, 0.9)';
+          ctx.shadowBlur = 14;
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+          ctx.fillText(ch, cx, cy);
+          ctx.restore();
+
+          // Crisp bright glyph core
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(ch, cx, cy);
+        }
+
+        return canvas;
+      }
+
+      // =========================================================================
+      // 3. PROCEDURAL 3D ROSE GEOMETRY (32,000+ GLYPHS)
+      // =========================================================================
+      function buildRoseGlyphData() {
+        const budPos = [];
+        const bloomPos = [];
+        const normals = [];
+        const colors = [];
+        const meta1 = [];
+        const meta2 = [];
+
+        function pushGlyph(bx, by, bz, fx, fy, fz, nx, ny, nz, r, g, b, birth, part, size, rim, detach, hNorm) {
+          budPos.push(bx, by, bz);
+          bloomPos.push(fx, fy, fz);
+          const len = Math.hypot(nx, ny, nz) || 1;
+          normals.push(nx / len, ny / len, nz / len);
+          colors.push(r, g, b);
+          const gIdx = Math.floor(rand() * 64);
+          meta1.push(birth, part, gIdx, size);
+          meta2.push(rand(), rim, detach, hNorm);
+        }
+
+        // Helper for stem curve at height y in [-1.85, 0.15]
+        function stemCenter(y) {
+          const bendX = 0.11 * Math.sin(1.15 * y + 0.35) + 0.03 * Math.cos(2.1 * y);
+          const bendZ = 0.045 * Math.cos(1.35 * y) - 0.04;
+          return [bendX, y, bendZ];
+        }
+
+        // -----------------------------------------------------------------------
+        // PART 0: STEM (~2,800 glyphs) — Phase 1: 0.0s to 2.0s
+        // -----------------------------------------------------------------------
+        const stemRings = 115;
+        const stemCols = 24;
+        for (let i = 0; i < stemRings; i++) {
+          const v = i / (stemRings - 1);
+          const y = lerp(-1.88, 0.14, v);
+          const [cx, cy, cz] = stemCenter(y);
+          const radius = 0.042 + 0.028 * smoothstep(0.65, 1.0, v) + 0.008 * (1 - v);
+
+          for (let j = 0; j < stemCols; j++) {
+            const u = (j + (i % 2) * 0.5) / stemCols;
+            const ang = u * Math.PI * 2;
+            const nx = Math.cos(ang);
+            const nz = Math.sin(ang);
+            const px = cx + radius * nx;
+            const pz = cz + radius * nz;
+
+            const light = 0.45 + 0.55 * clamp(nx * 0.55 + nz * 0.75 + 0.2, 0, 1);
+            const r = 0.04 + 0.12 * light;
+            const g = 0.34 + 0.62 * light;
+            const b = 0.14 + 0.28 * light;
+
+            const birth = v * 1.92 + (rand() - 0.5) * 0.05;
+            pushGlyph(
+              px, cy, pz,
+              px, cy, pz,
+              nx, 0.1, nz,
+              r, g, b,
+              Math.max(0.02, birth), 0.0,
+              0.92 + rand() * 0.25,
+              0.15,
+              0.55 + rand() * 0.45,
+              v
+            );
+          }
+        }
+
+        // -----------------------------------------------------------------------
+        // PART 1: LEAVES & SEPALS (~4,400 glyphs) — Phase 2: 2.0s to 4.5s
+        // -----------------------------------------------------------------------
+        const leafConfigs = [
+          { y: -1.18, heading: 2.85, len: 0.92, width: 0.34, lift: 0.44, t0: 2.05 },
+          { y: -0.78, heading: -0.25, len: 0.98, width: 0.36, lift: 0.48, t0: 2.55 },
+          { y: -0.44, heading: 2.45, len: 0.78, width: 0.30, lift: 0.52, t0: 3.05 }
+        ];
+
+        for (const leaf of leafConfigs) {
+          const [sx, sy, sz] = stemCenter(leaf.y);
+          const cosH = Math.cos(leaf.heading);
+          const sinH = Math.sin(leaf.heading);
+          const rows = 44;
+          const cols = 26;
+
+          for (let iv = 0; iv < rows; iv++) {
+            const v = iv / (rows - 1);
+            const env = Math.sin(Math.pow(v, 0.78) * Math.PI);
+            const serr = 1.0 + 0.09 * Math.sin(v * Math.PI * 11);
+            const halfW = leaf.width * env * serr;
+
+            for (let iu = 0; iu < cols; iu++) {
+              const s = (iu / (cols - 1)) * 2 - 1;
+              const out = 0.04 + v * leaf.len;
+              const side = s * halfW;
+              const up = leaf.lift * Math.sin(v * 2.1) - 0.26 * v * v + 0.055 * Math.abs(s) * env;
+
+              const px = sx + out * cosH - side * sinH;
+              const py = sy + up;
+              const pz = sz + out * sinH + side * cosH;
+
+              const nx = -sinH * s * 0.35 + cosH * 0.15;
+              const ny = 0.85;
+              const nz = cosH * s * 0.35 + sinH * 0.15;
+
+              const edge = Math.abs(s);
+              const midrib = Math.exp(-edge * edge * 18);
+              const shade = 0.42 + 0.48 * v + 0.22 * edge + 0.18 * midrib;
+              const r = 0.05 + 0.16 * shade;
+              const g = 0.38 + 0.58 * shade;
+              const b = 0.15 + 0.32 * shade;
+
+              const birth = leaf.t0 + v * 1.15 + Math.abs(s) * 0.15;
+              pushGlyph(
+                px, py, pz,
+                px, py, pz,
+                nx, ny, nz,
+                r, g, b,
+                birth, 1.0,
+                0.88 + rand() * 0.22,
+                edge * 0.65,
+                0.30 + (1 - v) * 0.65,
+                v
+              );
+            }
+          }
+        }
+
+        // 5 Sepals cupping the base of the rose bud
+        const [topX, topY, topZ] = stemCenter(0.10);
+        for (let k = 0; k < 5; k++) {
+          const ang = (k / 5) * Math.PI * 2 + 0.3;
+          const cosA = Math.cos(ang);
+          const sinA = Math.sin(ang);
+          const rows = 20;
+          const cols = 10;
+
+          for (let iv = 0; iv < rows; iv++) {
+            const v = iv / (rows - 1);
+            const w = 0.11 * Math.sin(Math.pow(v, 0.7) * Math.PI);
+            for (let iu = 0; iu < cols; iu++) {
+              const s = (iu / (cols - 1)) * 2 - 1;
+              const rad = 0.08 + v * 0.42 + 0.08 * v * v;
+              const h = 0.02 + 0.22 * Math.sin(v * 2.3) - 0.16 * v * v;
+              const side = s * w;
+
+              const px = topX + rad * cosA - side * sinA;
+              const py = topY + h;
+              const pz = topZ + rad * sinA + side * cosA;
+
+              const shade = 0.45 + 0.5 * v;
+              pushGlyph(
+                px, py, pz,
+                px, py, pz,
+                cosA * 0.7, 0.6, sinA * 0.7,
+                0.08 * shade, 0.45 + 0.48 * shade, 0.20 * shade,
+                3.65 + v * 0.75, 1.0,
+                0.85,
+                0.25,
+                0.55 + rand() * 0.45,
+                v
+              );
+            }
+          }
+        }
+
+        // -----------------------------------------------------------------------
+        // PART 2: ROSE PETALS (~23,800 glyphs) — Phase 3: 4.5s to 9.0s
+        // 44 layered petals arranged on a Golden Angle spiral (137.5 deg)
+        // -----------------------------------------------------------------------
+        const PETAL_COUNT = 44;
+        const [roseCX, roseCY, roseCZ] = stemCenter(0.14);
+
+        function evalPetalPoint(kNorm, s, v, opening) {
+          const petalOpen = smoothstep(0.0, 1.0, opening * 1.25 - (1.0 - kNorm) * 0.25);
+
+          const baseLean = lerp(0.10, 0.52, kNorm);
+          const fullLean = lerp(0.18, 1.38, Math.pow(kNorm, 0.92));
+          const lean = lerp(baseLean, fullLean, petalOpen);
+
+          const heightScale = lerp(0.54, 1.02, Math.pow(kNorm, 0.65));
+          const widthSpread = lerp(0.95, 1.28, kNorm) * (0.68 + 0.32 * petalOpen);
+
+          const cup = 0.34 * Math.sin(v * Math.PI * 0.85) * (1.0 - 0.35 * petalOpen * kNorm);
+          const lipCurl = Math.pow(v, 3.2) * (0.14 + 0.24 * kNorm * petalOpen) * (1.0 - 0.45 * s * s);
+
+          const ruffleFreq = 4.5 + (kNorm * 3.0);
+          const ruffle = Math.sin(s * ruffleFreq + kNorm * 12.0) * 0.042 * Math.pow(v, 2.2) * (0.35 + 0.65 * kNorm);
+
+          const contour = Math.sin(Math.pow(v, 0.72) * Math.PI * 0.96);
+          const arch = 1.0 - 0.24 * s * s * Math.pow(v, 1.4);
+
+          const baseRadius = 0.045 + 0.20 * Math.pow(kNorm, 1.18) * (0.55 + 0.45 * petalOpen);
+          const radial = baseRadius + v * heightScale * Math.sin(lean) - cup * 0.28 + lipCurl + ruffle;
+
+          const y = roseCY + 0.06 + v * heightScale * Math.cos(lean * 0.78) * arch - 0.10 * kNorm * petalOpen * v * v;
+
+          const turn = kNorm * PETAL_COUNT * GOLDEN_ANGLE;
+          const azim = turn + s * widthSpread * (0.45 + 0.55 * contour);
+
+          const x = roseCX + radial * Math.sin(azim);
+          const z = roseCZ + radial * Math.cos(azim);
+
+          return [x, y, z, azim];
+        }
+
+        for (let k = 0; k < PETAL_COUNT; k++) {
+          const kNorm = k / (PETAL_COUNT - 1);
+          const uSteps = Math.round(lerp(18, 28, kNorm));
+          const vSteps = Math.round(lerp(18, 25, kNorm));
+
+          for (let iv = 0; iv < vSteps; iv++) {
+            const v = (iv + 0.3) / vSteps;
+            for (let iu = 0; iu < uSteps; iu++) {
+              const s = ((iu + (iv % 2) * 0.5) / (uSteps - 1)) * 2 - 1;
+              if (Math.abs(s) > 1.0) continue;
+
+              const silhouette = Math.sin(Math.pow(v, 0.65) * Math.PI * 0.95);
+              if (Math.abs(s) > 0.35 + 0.75 * silhouette) continue;
+
+              const [bx, by, bz] = evalPetalPoint(kNorm, s, v, 0.08);
+              const [fx, fy, fz, azim] = evalPetalPoint(kNorm, s, v, 1.0);
+
+              const nx = Math.sin(azim) * (0.65 + 0.3 * kNorm);
+              const ny = 0.55 - 0.25 * kNorm + 0.35 * v;
+              const nz = Math.cos(azim) * (0.65 + 0.3 * kNorm);
+
+              const rim = smoothstep(0.62, 1.0, v) * (0.7 + 0.3 * (1 - Math.abs(s) * 0.4));
+              const foldDepth = smoothstep(0.0, 0.85, v) * (0.35 + 0.65 * kNorm);
+              const edgeGlow = smoothstep(0.75, 1.0, Math.abs(s)) * v * 0.45;
+              const lum = clamp(foldDepth * 0.75 + rim * 0.55 + edgeGlow, 0, 1);
+
+              let r, g, b;
+              if (lum < 0.55) {
+                const t = lum / 0.55;
+                r = lerp(0.24, 0.92, t);
+                g = lerp(0.015, 0.11, t);
+                b = lerp(0.095, 0.38, t);
+              } else {
+                const t = (lum - 0.55) / 0.45;
+                r = lerp(0.92, 1.00, t);
+                g = lerp(0.11, 0.76, t * t);
+                b = lerp(0.38, 0.89, t);
+              }
+
+              const birth = 4.5 + kNorm * 2.9 + v * 1.15 + (rand() - 0.5) * 0.12;
+              const detach = (1.0 - rim * 0.65) * 0.55 + rand() * 0.45;
+
+              pushGlyph(
+                bx, by, bz,
+                fx, fy, fz,
+                nx, ny, nz,
+                r, g, b,
+                birth, 2.0,
+                0.86 + rim * 0.32 + rand() * 0.16,
+                clamp(rim + edgeGlow, 0, 1),
+                detach,
+                v
+              );
+            }
+          }
+        }
+
+        // -----------------------------------------------------------------------
+        // PART 3: AMBIENT RISING SPARKLE GLYPHS (~1,000 glyphs)
+        // -----------------------------------------------------------------------
+        const SPARKLE_COUNT = 1000;
+        for (let i = 0; i < SPARKLE_COUNT; i++) {
+          const isRoseSparkle = rand() > 0.32;
+          const ang = rand() * Math.PI * 2;
+          const rad = isRoseSparkle ? (0.15 + rand() * 1.15) : (0.08 + rand() * 0.55);
+          const y = isRoseSparkle ? (-0.1 + rand() * 1.45) : (-1.7 + rand() * 1.7);
+          const px = Math.cos(ang) * rad;
+          const pz = Math.sin(ang) * rad;
+
+          const r = isRoseSparkle ? 1.0 : 0.18;
+          const g = isRoseSparkle ? (0.35 + rand() * 0.5) : (0.85 + rand() * 0.15);
+          const b = isRoseSparkle ? (0.65 + rand() * 0.3) : (0.45 + rand() * 0.2);
+
+          const birth = isRoseSparkle ? (5.0 + rand() * 7.0) : (0.3 + rand() * 3.5);
+          pushGlyph(
+            px, y, pz,
+            px, y, pz,
+            0, 1, 0,
+            r, g, b,
+            birth, 3.0,
+            0.70 + rand() * 0.55,
+            1.0,
+            rand(),
+            rand()
+          );
+        }
+
+        return {
+          count: budPos.length / 3,
+          budPos: new Float32Array(budPos),
+          bloomPos: new Float32Array(bloomPos),
+          normals: new Float32Array(normals),
+          colors: new Float32Array(colors),
+          meta1: new Float32Array(meta1),
+          meta2: new Float32Array(meta2)
+        };
+      }
+
+      // =========================================================================
+      // 4. WEBGL SHADERS & RENDERER
+      // =========================================================================
+      const VERT_SRC = `
+        precision highp float;
+
+        attribute vec3 aBudPos;
+        attribute vec3 aBloomPos;
+        attribute vec3 aNormal;
+        attribute vec3 aColor;
+        attribute vec4 aMeta1; // x: birthTime, y: partType, z: glyphIndex, w: baseSize
+        attribute vec4 aMeta2; // x: seed, y: rimFactor, z: detachThreshold, w: heightNorm
+
+        uniform mat4 uProj;
+        uniform mat4 uView;
+        uniform float uTime;
+        uniform float uBloom;
+        uniform float uBreath;
+        uniform float uSway;
+        uniform float uDrift;
+        uniform float uFadeOut;
+        uniform float uPointScale;
+        uniform float uGlowPass;
+
+        varying vec3 vColor;
+        varying float vAlpha;
+        varying float vGlyphIndex;
+        varying float vGlow;
+
+        float smoothst(float e0, float e1, float x) {
+          float t = clamp((x - e0) / (e1 - e0), 0.0, 1.0);
+          return t * t * (3.0 - 2.0 * t);
+        }
+
+        vec3 curlFlow(vec3 p, float t) {
+          return vec3(
+            sin(p.y * 2.1 + t * 1.1) * 0.55 + cos(p.z * 1.7 - t * 0.8) * 0.35,
+            0.45 + 0.35 * sin(p.x * 1.6 + t * 0.9),
+            cos(p.x * 2.0 + t * 1.0) * 0.55 + sin(p.y * 1.8 + t * 0.7) * 0.35
+          );
+        }
+
+        void main() {
+          float birth = aMeta1.x;
+          float part = aMeta1.y;
+          float glyphIdx = aMeta1.z;
+          float baseSize = aMeta1.w;
+
+          float seed = aMeta2.x;
+          float rim = aMeta2.y;
+          float detachThresh = aMeta2.z;
+
+          float appear = smoothst(birth, birth + 0.42, uTime);
+          if (appear <= 0.001) {
+            gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+            gl_PointSize = 0.0;
+            vAlpha = 0.0;
+            return;
+          }
+
+          vec3 pos = mix(aBudPos, aBloomPos, (part > 1.5 && part < 2.5) ? uBloom : 1.0);
+
+          if (part > 1.5 && part < 2.5) {
+            vec3 radialDir = normalize(vec3(pos.x, 0.15, pos.z) + vec3(0.0001));
+            pos += radialDir * (uBreath * (0.35 + 0.65 * rim));
+            pos.y += uBreath * 0.35 * rim;
+          }
+
+          float lever = smoothst(-1.85, 0.85, pos.y);
+          pos.x += uSway * lever;
+          pos.z += uSway * 0.45 * cos(uTime * 0.7) * lever;
+
+          float alpha = appear * (1.0 - uFadeOut);
+          float glowBoost = rim * 0.45;
+          vec3 col = aColor;
+
+          if (part > 2.5) {
+            float cycle = fract(seed + uTime * (0.08 + seed * 0.06));
+            pos.y += cycle * 1.15 - 0.25;
+            pos.x += sin(uTime * 0.9 + seed * 25.0) * 0.12;
+            pos.z += cos(uTime * 0.8 + seed * 19.0) * 0.12;
+            float env = sin(cycle * 3.14159);
+            alpha *= env * (0.35 + 0.45 * smoothst(12.5, 14.5, uTime));
+            glowBoost = 1.0;
+          } else {
+            if (uDrift > 0.001) {
+              float startDrift = detachThresh * 0.68;
+              float age = max(0.0, (uDrift - startDrift) / max(0.25, 1.0 - startDrift));
+              if (age > 0.001) {
+                vec3 flow = curlFlow(pos + vec3(seed * 4.0), uTime);
+                float pushAmt = 0.22 * age + 0.65 * age * age;
+                pos += aNormal * pushAmt * 0.55;
+                pos += vec3(0.0, 0.85 * pow(age, 1.35), 0.0);
+                pos += flow * (0.55 * age);
+
+                float flare = sin(clamp(age * 3.14159, 0.0, 3.14159));
+                col = mix(col, vec3(1.0, 0.72, 0.88), flare * 0.55);
+                glowBoost += flare * 0.95;
+                alpha *= (1.0 - smoothst(0.55, 1.0, age));
+              }
+            }
+          }
+
+          if (uGlowPass > 0.5) {
+            float isSparkle = step(2.5, part);
+            float glowMask = clamp(rim * 0.85 + isSparkle + glowBoost * 0.6 - 0.35, 0.0, 1.0);
+            alpha *= glowMask * 0.34;
+          }
+
+          vec4 viewPos = uView * vec4(pos, 1.0);
+          gl_Position = uProj * viewPos;
+
+          float dist = max(1.2, -viewPos.z);
+          float sizeMult = (uGlowPass > 0.5) ? 1.85 : 1.0;
+          gl_PointSize = clamp((uPointScale * baseSize * sizeMult) / dist, 1.5, 42.0);
+
+          vec3 lightDir = normalize(vec3(0.45, 0.78, 0.65));
+          float ndl = clamp(dot(normalize(aNormal), lightDir) * 0.5 + 0.5, 0.25, 1.0);
+          vColor = col * (0.72 + 0.45 * ndl + glowBoost * 0.35);
+          vAlpha = alpha;
+          vGlyphIndex = glyphIdx;
+          vGlow = uGlowPass;
+        }
+      `;
+
+      const FRAG_SRC = `
+        precision mediump float;
+
+        uniform sampler2D uAtlas;
+        uniform float uAtlasGrid;
+
+        varying vec3 vColor;
+        varying float vAlpha;
+        varying float vGlyphIndex;
+        varying float vGlow;
+
+        void main() {
+          if (vAlpha <= 0.01) discard;
+
+          float col = mod(vGlyphIndex, uAtlasGrid);
+          float row = floor(vGlyphIndex / uAtlasGrid);
+          vec2 uv = (vec2(col, row) + gl_PointCoord) / uAtlasGrid;
+
+          vec4 tex = texture2D(uAtlas, uv);
+          float a = tex.a * vAlpha;
+
+          if (vGlow < 0.5) {
+            if (a < 0.14) discard;
+            gl_FragColor = vec4(vColor * (0.9 + 0.25 * tex.r), a);
+          } else {
+            vec2 d = gl_PointCoord - vec2(0.5);
+            float halo = exp(-dot(d, d) * 10.0);
+            float finalA = (tex.a * 0.55 + halo * 0.45) * vAlpha;
+            if (finalA < 0.01) discard;
+            gl_FragColor = vec4(vColor, finalA);
+          }
+        }
+      `;
+
+      function mat4Perspective(fovRad, aspect, near, far) {
+        const f = 1.0 / Math.tan(fovRad * 0.5);
+        const nf = 1 / (near - far);
+        return new Float32Array([
+          f / aspect, 0, 0, 0,
+          0, f, 0, 0,
+          0, 0, (far + near) * nf, -1,
+          0, 0, (2 * far * near) * nf, 0
+        ]);
+      }
+
+      function mat4LookAt(eye, target, up) {
+        let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2];
+        let len = Math.hypot(zx, zy, zz) || 1;
+        zx /= len; zy /= len; zz /= len;
+
+        let xx = up[1] * zz - up[2] * zy;
+        let xy = up[2] * zx - up[0] * zz;
+        let xz = up[0] * zy - up[1] * zx;
+        len = Math.hypot(xx, xy, xz) || 1;
+        xx /= len; xy /= len; xz /= len;
+
+        const yx = zy * xz - zz * xy;
+        const yy = zz * xx - zx * xz;
+        const yz = zx * xy - zy * xx;
+
+        return new Float32Array([
+          xx, yx, zx, 0,
+          xy, yy, zy, 0,
+          xz, yz, zz, 0,
+          -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
+          -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
+          -(zx * eye[0] + zy * eye[1] + zz * eye[2]),
+          1
+        ]);
+      }
+
+      const canvas = document.getElementById('gl-canvas');
+      const stageEl = document.getElementById('canvas-stage');
+      const gl = canvas.getContext('webgl', {
+        alpha: true,
+        antialias: true,
+        powerPreference: 'high-performance'
+      });
+
+      if (!gl) {
+        stageEl.innerHTML = '<div style="color:#ff6b9d;padding:24px;text-align:center;">WebGL is required to view the 3D Typography Rose.</div>';
+        return;
+      }
+
+      function compileShader(type, src) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+          console.error(gl.getShaderInfoLog(s));
+        }
+        return s;
+      }
+
+      const program = gl.createProgram();
+      gl.attachShader(program, compileShader(gl.VERTEX_SHADER, VERT_SRC));
+      gl.attachShader(program, compileShader(gl.FRAGMENT_SHADER, FRAG_SRC));
+      gl.linkProgram(program);
+      gl.useProgram(program);
+
+      const roseData = buildRoseGlyphData();
+      const TOTAL_GLYPHS = roseData.count;
+
+      function bindAttr(name, data, size) {
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+        const loc = gl.getAttribLocation(program, name);
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+      }
+
+      bindAttr('aBudPos', roseData.budPos, 3);
+      bindAttr('aBloomPos', roseData.bloomPos, 3);
+      bindAttr('aNormal', roseData.normals, 3);
+      bindAttr('aColor', roseData.colors, 3);
+      bindAttr('aMeta1', roseData.meta1, 4);
+      bindAttr('aMeta2', roseData.meta2, 4);
+
+      const atlasCanvas = createGlyphAtlas();
+      const atlasTex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, atlasTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlasCanvas);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.generateMipmap(gl.TEXTURE_2D);
+
+      const uLoc = {
+        proj: gl.getUniformLocation(program, 'uProj'),
+        view: gl.getUniformLocation(program, 'uView'),
+        time: gl.getUniformLocation(program, 'uTime'),
+        bloom: gl.getUniformLocation(program, 'uBloom'),
+        breath: gl.getUniformLocation(program, 'uBreath'),
+        sway: gl.getUniformLocation(program, 'uSway'),
+        drift: gl.getUniformLocation(program, 'uDrift'),
+        fadeOut: gl.getUniformLocation(program, 'uFadeOut'),
+        pointScale: gl.getUniformLocation(program, 'uPointScale'),
+        glowPass: gl.getUniformLocation(program, 'uGlowPass'),
+        atlas: gl.getUniformLocation(program, 'uAtlas'),
+        atlasGrid: gl.getUniformLocation(program, 'uAtlasGrid')
+      };
+
+      gl.uniform1i(uLoc.atlas, 0);
+      gl.uniform1f(uLoc.atlasGrid, ATLAS_GRID);
+
+      // =========================================================================
+      // 5. CHOREOGRAPHED FLOATING TEXT OVERLAYS ("I’ll always love you my baby")
+      // =========================================================================
+      const LOVE_TEXT = 'I\u2019ll always love you my baby';
+      const loveOverlay = document.getElementById('love-overlay');
+
+      const LOVE_CUES = [
+        { start: 0.8,  end: 4.4,  x: 24, y: 20, cls: 'whisper', maxAlpha: 0.82 },
+        { start: 2.6,  end: 6.2,  x: 76, y: 78, cls: 'whisper', maxAlpha: 0.80 },
+        { start: 4.5,  end: 8.3,  x: 75, y: 22, cls: 'accent',  maxAlpha: 0.88 },
+        { start: 6.3,  end: 10.1, x: 25, y: 76, cls: 'whisper', maxAlpha: 0.84 },
+        { start: 8.6,  end: 13.8, x: 50, y: 84, cls: 'hero',    maxAlpha: 1.00 },
+        { start: 10.4, end: 14.2, x: 22, y: 30, cls: 'whisper', maxAlpha: 0.72 },
+        { start: 12.2, end: 16.0, x: 78, y: 32, cls: 'whisper', maxAlpha: 0.74 },
+        { start: 14.3, end: 18.2, x: 50, y: 15, cls: 'accent',  maxAlpha: 0.90 }
+      ];
+
+      const loveNodes = LOVE_CUES.map((cue) => {
+        const el = document.createElement('div');
+        el.className = `love-phrase ${cue.cls}`;
+        el.textContent = LOVE_TEXT;
+        el.style.left = `${cue.x}%`;
+        el.style.top = `${cue.y}%`;
+        loveOverlay.appendChild(el);
+        return { cue, el };
+      });
+
+      function updateLoveTexts(t) {
+        const isMobile = window.innerWidth < 640;
+        for (let i = 0; i < loveNodes.length; i++) {
+          const { cue, el } = loveNodes[i];
+          if (t < cue.start || t > cue.end) {
+            el.style.opacity = '0';
+            continue;
+          }
+
+          const dur = cue.end - cue.start;
+          const localT = t - cue.start;
+          const fadeInDur = Math.min(1.15, dur * 0.30);
+          const fadeOutDur = Math.min(1.25, dur * 0.32);
+
+          let alpha = 1.0;
+          let blur = 0.0;
+          let yOffset = 0.0;
+
+          if (localT < fadeInDur) {
+            const p = smoothstep(0, fadeInDur, localT);
+            alpha = p;
+            blur = (1 - p) * 6.0;
+            yOffset = (1 - p) * 18.0;
+          } else if (localT > dur - fadeOutDur) {
+            const p = smoothstep(0, fadeOutDur, dur - localT);
+            alpha = p;
+            blur = (1 - p) * 4.5;
+            yOffset = -(1 - p) * 14.0;
+          } else {
+            const holdP = (localT - fadeInDur) / Math.max(0.01, dur - fadeInDur - fadeOutDur);
+            yOffset = -holdP * 5.0;
+          }
+
+          const posX = isMobile ? clamp(cue.x, 42, 58) : cue.x;
+          el.style.left = `${posX}%`;
+          el.style.opacity = (alpha * cue.maxAlpha).toFixed(3);
+          el.style.filter = blur > 0.1 ? `blur(${blur.toFixed(2)}px)` : 'none';
+          el.style.transform = `translate3d(-50%, calc(-50% + ${yOffset.toFixed(1)}px), 0)`;
+        }
+      }
+
+      // =========================================================================
+      // 6. INTERACTIVE CAMERA ORBIT, ZOOM & FLOATING CONTROLS
+      // =========================================================================
+      let camYaw = 0.0;
+      let camPitch = 0.16;
+      let targetYaw = 0.0;
+      let targetPitch = 0.16;
+      let camZoom = 1.0;
+      let targetZoom = 1.0;
+
+      const activePointers = new Map();
+      let lastPinchDist = 0;
+
+      const controlsEl = document.getElementById('floating-controls');
+      let idleTimer = null;
+      function wakeControls() {
+        controlsEl.classList.remove('idle');
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => {
+          controlsEl.classList.add('idle');
+        }, 3200);
+      }
+      wakeControls();
+
+      stageEl.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.floating-controls')) return;
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        stageEl.setPointerCapture(e.pointerId);
+        if (activePointers.size === 2) {
+          const pts = Array.from(activePointers.values());
+          lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        }
+        wakeControls();
+      });
+
+      stageEl.addEventListener('pointermove', (e) => {
+        wakeControls();
+        if (!activePointers.has(e.pointerId)) return;
+        const prev = activePointers.get(e.pointerId);
+        const dx = e.clientX - prev.x;
+        const dy = e.clientY - prev.y;
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (activePointers.size === 1) {
+          targetYaw -= dx * 0.0065;
+          targetPitch = clamp(targetPitch + dy * 0.0055, -0.55, 0.85);
+        } else if (activePointers.size === 2) {
+          const pts = Array.from(activePointers.values());
+          const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+          if (lastPinchDist > 0) {
+            const scaleDelta = lastPinchDist / Math.max(1, dist);
+            targetZoom = clamp(targetZoom * scaleDelta, 0.62, 1.85);
+          }
+          lastPinchDist = dist;
+        }
+      });
+
+      function endPointer(e) {
+        activePointers.delete(e.pointerId);
+        if (activePointers.size < 2) lastPinchDist = 0;
+        try { stageEl.releasePointerCapture(e.pointerId); } catch (_) {}
+      }
+      stageEl.addEventListener('pointerup', endPointer);
+      stageEl.addEventListener('pointercancel', endPointer);
+
+      stageEl.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY > 0 ? 1.07 : 0.93;
+        targetZoom = clamp(targetZoom * factor, 0.62, 1.85);
+        wakeControls();
+      }, { passive: false });
+
+      // Playback controls
+      let isPlaying = true;
+      let simTime = 0.0;
+      let lastNow = performance.now();
+
+      // =========================================================================
+      // 6B. MUSIC PLAYER — "Coming Up Roses" by Harry Styles (YouTube Audio)
+      // =========================================================================
+      const MUSIC_VIDEO_IDS = ['_3GKsIFtEoE', 'W1a3vVWpVpE']; // Official Lyric Video + fallback
+      let currentVideoIdx = 0;
+      let ytPlayer = null;
+      let ytReady = false;
+      let musicWanted = false;
+      let musicPlaying = false;
+
+      const entryOverlay = document.getElementById('entry-overlay');
+      const btnMusic = document.getElementById('btn-music');
+      const iconMusicOn = document.getElementById('icon-music-on');
+      const iconMusicOff = document.getElementById('icon-music-off');
+      const labelMusic = document.getElementById('label-music');
+      const musicBadge = document.getElementById('music-badge');
+
+      function updateMusicUI(playing) {
+        musicPlaying = playing;
+        iconMusicOn.style.display = playing ? 'block' : 'none';
+        iconMusicOff.style.display = playing ? 'none' : 'block';
+        labelMusic.textContent = playing ? 'Music' : 'Muted';
+        btnMusic.classList.toggle('music-on', playing);
+        musicBadge.classList.toggle('playing', playing);
+      }
+
+      function startMusic() {
+        musicWanted = true;
+        musicBadge.classList.add('visible');
+        if (ytReady && ytPlayer && typeof ytPlayer.playVideo === 'function') {
+          try {
+            ytPlayer.unMute();
+            ytPlayer.setVolume(100);
+            ytPlayer.playVideo();
+            updateMusicUI(true);
+          } catch (_) {}
+        } else {
+          updateMusicUI(true);
+        }
+      }
+
+      function pauseMusic() {
+        musicWanted = false;
+        if (ytReady && ytPlayer && typeof ytPlayer.pauseVideo === 'function') {
+          try {
+            ytPlayer.pauseVideo();
+          } catch (_) {}
+        }
+        updateMusicUI(false);
+      }
+
+      function toggleMusic() {
+        if (musicPlaying || musicWanted) {
+          pauseMusic();
+        } else {
+          startMusic();
+        }
+        wakeControls();
+      }
+
+      // Load YouTube IFrame Player API
+      window.onYouTubeIframeAPIReady = function () {
+        const vid = MUSIC_VIDEO_IDS[currentVideoIdx];
+        ytPlayer = new YT.Player('yt-player', {
+          height: '1',
+          width: '1',
+          videoId: vid,
+          playerVars: {
+            autoplay: 0,
+            controls: 0,
+            disablekb: 1,
+            fs: 0,
+            loop: 1,
+            playlist: vid,
+            playsinline: 1,
+            modestbranding: 1,
+            rel: 0
+          },
+          events: {
+            onReady: function (e) {
+              ytReady = true;
+              if (musicWanted) {
+                try {
+                  e.target.unMute();
+                  e.target.setVolume(100);
+                  e.target.playVideo();
+                  updateMusicUI(true);
+                } catch (_) {}
+              }
+            },
+            onStateChange: function (e) {
+              if (e.data === YT.PlayerState.PLAYING) {
+                updateMusicUI(true);
+              } else if (e.data === YT.PlayerState.PAUSED) {
+                updateMusicUI(false);
+              } else if (e.data === YT.PlayerState.ENDED) {
+                e.target.playVideo();
+              }
+            },
+            onError: function () {
+              // Automatically try fallback video if primary embed is restricted
+              if (currentVideoIdx + 1 < MUSIC_VIDEO_IDS.length) {
+                currentVideoIdx += 1;
+                const nextId = MUSIC_VIDEO_IDS[currentVideoIdx];
+                try {
+                  ytPlayer.loadPlaylist([nextId]);
+                  ytPlayer.setLoop(true);
+                  if (musicWanted) ytPlayer.playVideo();
+                } catch (_) {}
+              }
+            }
+          }
+        });
+      };
+
+      (function loadYouTubeAPI() {
+        const tag = document.createElement('script');
+        tag.src = 'https://www.youtube.com/iframe_api';
+        document.head.appendChild(tag);
+      })();
+
+      // Tap anywhere on the entry screen to start the bloom + music together
+      entryOverlay.addEventListener('click', () => {
+        entryOverlay.classList.add('hidden');
+        simTime = 0.0;
+        isPlaying = true;
+        startMusic();
+        wakeControls();
+      });
+
+      btnMusic.addEventListener('click', toggleMusic);
+      musicBadge.addEventListener('click', toggleMusic);
+      updateMusicUI(false);
+
+      const btnPlay = document.getElementById('btn-play');
+      const iconPause = document.getElementById('icon-pause');
+      const iconPlay = document.getElementById('icon-play');
+      const labelPlay = document.getElementById('label-play');
+
+      btnPlay.addEventListener('click', () => {
+        isPlaying = !isPlaying;
+        iconPause.style.display = isPlaying ? 'block' : 'none';
+        iconPlay.style.display = isPlaying ? 'none' : 'block';
+        labelPlay.textContent = isPlaying ? 'Pause' : 'Play';
+        wakeControls();
+      });
+
+      document.getElementById('btn-replay').addEventListener('click', () => {
+        simTime = 0.0;
+        isPlaying = true;
+        iconPause.style.display = 'block';
+        iconPlay.style.display = 'none';
+        labelPlay.textContent = 'Pause';
+        wakeControls();
+      });
+
+      document.getElementById('btn-reset').addEventListener('click', () => {
+        targetYaw = 0.0;
+        targetPitch = 0.16;
+        targetZoom = 1.0;
+        wakeControls();
+      });
+
+      // =========================================================================
+      // 7. RESPONSIVE RESIZING & MAIN ANIMATION LOOP
+      // =========================================================================
+      let canvasWidth = 1;
+      let canvasHeight = 1;
+      let dpr = 1;
+
+      function resize() {
+        const rect = stageEl.getBoundingClientRect();
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvasWidth = Math.max(1, Math.floor(rect.width * dpr));
+        canvasHeight = Math.max(1, Math.floor(rect.height * dpr));
+        canvas.width = canvasWidth;
+        canvas.height = canvasHeight;
+        gl.viewport(0, 0, canvasWidth, canvasHeight);
+      }
+
+      window.addEventListener('resize', resize);
+      resize();
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+
+        const dt = Math.min(0.05, (now - lastNow) / 1000);
+        lastNow = now;
+
+        if (isPlaying) {
+          simTime += dt;
+          if (simTime >= DURATION) {
+            simTime = simTime % DURATION;
+          }
+        }
+
+        // Smooth camera damping
+        camYaw += (targetYaw - camYaw) * 0.08;
+        camPitch += (targetPitch - camPitch) * 0.08;
+        camZoom += (targetZoom - camZoom) * 0.10;
+
+        // Cinematic timeline parameters
+        const bloom = 0.08 + 0.92 * smoothstep(4.5, 9.4, simTime);
+        const breath = 0.016 * Math.sin(1.6 * simTime) * smoothstep(8.0, 10.0, simTime);
+        const sway = 0.042 * Math.sin(0.85 * simTime);
+        const drift = smoothstep(13.0, 18.8, simTime);
+        const fadeOut = smoothstep(18.0, 19.0, simTime);
+
+        // Gentle automatic cinematic orbit so 3D depth shines
+        const autoYaw = simTime * 0.24 - 0.35;
+        const totalYaw = camYaw + autoYaw;
+
+        const aspect = canvasWidth / canvasHeight;
+        const isPortrait = aspect < 0.9;
+        const baseDist = isPortrait ? 4.35 : 3.45;
+        const camDist = lerp(baseDist * 0.92, baseDist * 1.04, smoothstep(3.5, 9.5, simTime)) * camZoom;
+        const targetY = lerp(-0.65, 0.08, smoothstep(0.5, 6.5, simTime));
+
+        const eyeX = Math.sin(totalYaw) * Math.cos(camPitch) * camDist;
+        const eyeY = targetY + Math.sin(camPitch) * camDist;
+        const eyeZ = Math.cos(totalYaw) * Math.cos(camPitch) * camDist;
+
+        const proj = mat4Perspective(42 * Math.PI / 180, aspect, 0.1, 30.0);
+        const view = mat4LookAt([eyeX, eyeY, eyeZ], [0, targetY, 0], [0, 1, 0]);
+
+        gl.clearColor(0.0, 0.0, 0.0, 0.0);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+        gl.uniformMatrix4fv(uLoc.proj, false, proj);
+        gl.uniformMatrix4fv(uLoc.view, false, view);
+        gl.uniform1f(uLoc.time, simTime);
+        gl.uniform1f(uLoc.bloom, bloom);
+        gl.uniform1f(uLoc.breath, breath);
+        gl.uniform1f(uLoc.sway, sway);
+        gl.uniform1f(uLoc.drift, drift);
+        gl.uniform1f(uLoc.fadeOut, fadeOut);
+
+        const pointScale = Math.min(canvasWidth, canvasHeight) * 0.042;
+        gl.uniform1f(uLoc.pointScale, pointScale);
+
+        // Pass 1: Crisp depth-tested 3D glyphs
+        gl.enable(gl.DEPTH_TEST);
+        gl.depthMask(true);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.uniform1f(uLoc.glowPass, 0.0);
+        gl.drawArrays(gl.POINTS, 0, TOTAL_GLYPHS);
+
+        // Pass 2: Additive luminous bloom & ember glow
+        gl.depthMask(false);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+        gl.uniform1f(uLoc.glowPass, 1.0);
+        gl.drawArrays(gl.POINTS, 0, TOTAL_GLYPHS);
+        gl.depthMask(true);
+
+        // Update choreographed floating romantic text overlays
+        updateLoveTexts(simTime);
+      }
+
+      window.onload = function () {
+        resize();
+        lastNow = performance.now();
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>
